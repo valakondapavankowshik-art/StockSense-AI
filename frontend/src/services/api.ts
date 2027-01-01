@@ -9,7 +9,10 @@ import type {
   StockInfo,
 } from '../types/api'
 
-const API_BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, '') ?? ''
+const DEFAULT_PROD_API = 'https://stocksense-ai-api-63wr.onrender.com'
+const API_BASE =
+  (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, '') ||
+  (import.meta.env.PROD ? DEFAULT_PROD_API : '')
 
 async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${API_BASE}${url}`, init)
