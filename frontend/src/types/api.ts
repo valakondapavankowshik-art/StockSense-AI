@@ -101,6 +101,7 @@ export interface DocumentQueryResponse {
   query: string
   answer: string
   sufficient_evidence: boolean
+  retrieval_mode?: string
   citations: { doc_id: string; filename: string; page: number; score: number; excerpt: string }[]
 }
 

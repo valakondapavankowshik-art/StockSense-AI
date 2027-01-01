@@ -94,8 +94,18 @@ export function RagPage() {
         {result && (
           <div className="space-y-3 pt-2">
             <div className="text-sm leading-relaxed">{result.answer}</div>
-            <div className="text-xs text-slate-400">
-              Sufficient Evidence: <span className={result.sufficient_evidence ? 'text-[#22C55E]' : 'text-[#EF4444]'}>{String(result.sufficient_evidence)}</span>
+            <div className="flex flex-wrap items-center gap-3 text-xs text-slate-400">
+              <span>
+                Sufficient Evidence:{' '}
+                <span className={result.sufficient_evidence ? 'text-[#22C55E]' : 'text-[#EF4444]'}>
+                  {String(result.sufficient_evidence)}
+                </span>
+              </span>
+              {result.retrieval_mode && (
+                <span className="px-2 py-0.5 rounded bg-[#0B1120] border border-slate-700 text-[#38BDF8]">
+                  Mode: {result.retrieval_mode}
+                </span>
+              )}
             </div>
             {result.citations.length > 0 && (
               <div className="space-y-2">

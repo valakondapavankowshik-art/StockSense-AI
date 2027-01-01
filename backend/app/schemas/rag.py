@@ -29,4 +29,5 @@ class DocumentQueryResponse(BaseModel):
     query: str
     answer: str
     sufficient_evidence: bool
+    retrieval_mode: str = "Keyword (TF-IDF + BM25 Fallback)"
     citations: List[DocumentCitation]

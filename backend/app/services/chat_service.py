@@ -1,5 +1,6 @@
 from datetime import datetime
 from typing import List
+import httpx
 from app.core.config import settings
 from app.schemas.chat import ChatRequest, ChatResponse, ToolCallRecord
 from app.services import news_service, rag_service, stock_service
@@ -90,9 +91,46 @@ def handle_chat(req: ChatRequest) -> ChatResponse:
             f"3M return {ind.total_return_pct}%, RSI-14 {ind.rsi14}. Ask about RSI, news sentiment, volatility, or annual report risks."
         )
 
-    model_label = f"Gemini ({settings.gemini_model})" if settings.gemini_api_key else "Deterministic Tool-Grounded Fallback (Offline Demo)"
+    fallback_answer = " ".join(parts)
+    model_label = "Deterministic Tool-Grounded Fallback (Offline Demo)"
+    final_answer = fallback_answer
+
+    if settings.gemini_api_key:
+        system_prompt = (
+            "You are StockSense AI, a financial analysis assistant. "
+            "Answer the user's question using ONLY the grounded tool data provided below. "
+            "Never invent stock prices, headlines, or citations. Include sources and publication dates when available. "
+            "Do not give financial advice or promise guaranteed returns."
+        )
+        prompt_text = f"{system_prompt}\n\nGrounded Tool Data:\n{fallback_answer}\n\nCitations:\n" + "\n".join(citations) + f"\n\nUser Question: {req.message}"
+        try:
+            timeout_cfg = httpx.Timeout(connect=10.0, read=25.0, write=10.0, pool=10.0)
+            for model_name in [settings.gemini_model, "gemini-flash-latest"]:
+                url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent"
+                resp = httpx.post(
+                    url,
+                    params={"key": settings.gemini_api_key},
+                    json={"contents": [{"parts": [{"text": prompt_text}]}]},
+                    timeout=timeout_cfg,
+                )
+                if resp.status_code == 200:
+                    data = resp.json()
+                    text = data["candidates"][0]["content"]["parts"][0]["text"]
+                    if text:
+                        final_answer = text
+                        model_label = f"Gemini ({model_name})"
+                    break
+                if resp.status_code != 404:
+                    model_label = f"Gemini unavailable (HTTP {resp.status_code}) — Tool-Grounded Fallback"
+                    break
+                model_label = f"Gemini unavailable (HTTP {resp.status_code}) — Tool-Grounded Fallback"
+        except httpx.TimeoutException:
+            model_label = "Gemini unavailable (ReadTimeout) — Tool-Grounded Fallback"
+        except Exception:
+            model_label = "Gemini unavailable (Connection Error) — Tool-Grounded Fallback"
+
     return ChatResponse(
-        answer=" ".join(parts),
+        answer=final_answer,
         tools_used=tools_used,
         citations=citations,
         model_used=model_label,

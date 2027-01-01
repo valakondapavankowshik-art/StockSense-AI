@@ -55,6 +55,10 @@ def test_rag_query():
     assert res.json()["sufficient_evidence"] is True
     assert len(res.json()["citations"]) >= 1
 
+    # Empty/invalid PDF upload should return 400
+    bad = client.post("/api/documents/upload", files={"file": ("empty.pdf", b"not-a-pdf", "application/pdf")})
+    assert bad.status_code == 400
+
 
 def test_portfolio_flow():
     p1 = client.get("/api/portfolio")
